@@ -1,0 +1,1027 @@
+
+############################################################################
+# 0. 等待服务 http://127.0.0.1:8000/health
+############################################################################
+服务已就绪：
+{"status":"ok","service":"core-sampling-location","version":"1.0.0"}
+
+############################################################################
+# 1. 健康检查与服务入口
+############################################################################
+
+>>> GET /health
+--- HTTP 200 响应 ---
+{
+    "status": "ok",
+    "service": "core-sampling-location",
+    "version": "1.0.0"
+}
+
+>>> GET /
+--- HTTP 200 响应 ---
+{
+    "service": "\u5355\u5b54\u5ca9\u82af\u8865\u53d6\u5b9a\u4f4d API",
+    "version": "1.0.0",
+    "docs": "/docs",
+    "openapi": "/openapi.json",
+    "api_prefix": "/api/v1",
+    "demo_hole": "ZK-01"
+}
+
+############################################################################
+# 2. 查看演示钻孔与岩芯箱（箱号是找实物刻度的入口）
+############################################################################
+
+>>> GET /api/v1/holes
+--- HTTP 200 响应 ---
+[
+    {
+        "code": "ZK-01",
+        "name": "ZK-01 \u5355\u5b54\u8865\u53d6\u6f14\u793a\u5b54\uff08\u6574\u6570\u6beb\u7c73 / \u534a\u5f00\u533a\u95f4\uff09",
+        "depth_revision": 0,
+        "created_at": "2026-12-03 11:20:00",
+        "segment_count": 3,
+        "sample_count": 3
+    }
+]
+
+>>> GET /api/v1/boxes
+--- HTTP 200 响应 ---
+[
+    {
+        "box_no": "BX-01",
+        "note": "1 \u53f7\u5ca9\u82af\u7bb1\uff1aSEG-ZK01-01\uff08\u523b\u5ea6 0-600\uff09",
+        "created_at": "2026-12-03 11:20:00",
+        "segment_count": 1,
+        "total_length_mm": 600
+    },
+    {
+        "box_no": "BX-02",
+        "note": "2 \u53f7\u5ca9\u82af\u7bb1\uff1aSEG-ZK01-02\uff08\u523b\u5ea6 0-500\uff09",
+        "created_at": "2026-12-03 11:20:00",
+        "segment_count": 1,
+        "total_length_mm": 500
+    },
+    {
+        "box_no": "BX-03",
+        "note": "3 \u53f7\u5ca9\u82af\u7bb1\uff1aSEG-ZK01-03\uff08\u523b\u5ea6 0-400\uff09",
+        "created_at": "2026-12-03 11:20:00",
+        "segment_count": 1,
+        "total_length_mm": 400
+    }
+]
+
+>>> GET /api/v1/boxes/BX-02/segments
+--- HTTP 200 响应 ---
+[
+    {
+        "segment_no": "SEG-ZK01-02",
+        "hole_code": "ZK-01",
+        "box_no": "BX-02",
+        "length_mm": 500,
+        "depth_start_mm": 750,
+        "created_at": "2026-12-03 11:20:00",
+        "depth_end_mm": 1250
+    }
+]
+
+############################################################################
+# 3. 【补取定位】查询 ZK-01 孔深 [0,1700) mm：缺芯 / 已取 / 可取
+############################################################################
+
+>>> GET /api/v1/holes/ZK-01/location?start_mm=0&end_mm=1700
+--- HTTP 200 响应 ---
+{
+    "hole_code": "ZK-01",
+    "query_start_mm": 0,
+    "query_end_mm": 1700,
+    "generated_at": "2026-12-03T11:20:04.491165Z",
+    "depth_revision": 0,
+    "missing": [
+        {
+            "depth_start_mm": 600,
+            "depth_end_mm": 750,
+            "length_mm": 150
+        },
+        {
+            "depth_start_mm": 1250,
+            "depth_end_mm": 1300,
+            "length_mm": 50
+        }
+    ],
+    "taken": [
+        {
+            "depth_start_mm": 100,
+            "depth_end_mm": 200,
+            "length_mm": 100,
+            "box_no": "BX-01",
+            "segment_no": "SEG-ZK01-01",
+            "scale_start_mm": 100,
+            "scale_end_mm": 200,
+            "sample_ids": [
+                1
+            ],
+            "sample_codes": [
+                "SMP-ZK01-001"
+            ]
+        },
+        {
+            "depth_start_mm": 400,
+            "depth_end_mm": 450,
+            "length_mm": 50,
+            "box_no": "BX-01",
+            "segment_no": "SEG-ZK01-01",
+            "scale_start_mm": 400,
+            "scale_end_mm": 450,
+            "sample_ids": [
+                2
+            ],
+            "sample_codes": [
+                "SMP-ZK01-002"
+            ]
+        },
+        {
+            "depth_start_mm": 800,
+            "depth_end_mm": 900,
+            "length_mm": 100,
+            "box_no": "BX-02",
+            "segment_no": "SEG-ZK01-02",
+            "scale_start_mm": 50,
+            "scale_end_mm": 150,
+            "sample_ids": [
+                3
+            ],
+            "sample_codes": [
+                "SMP-ZK01-003"
+            ]
+        }
+    ],
+    "available": [
+        {
+            "depth_start_mm": 0,
+            "depth_end_mm": 100,
+            "length_mm": 100,
+            "box_no": "BX-01",
+            "segment_no": "SEG-ZK01-01",
+            "scale_start_mm": 0,
+            "scale_end_mm": 100,
+            "sample_ids": [],
+            "sample_codes": []
+        },
+        {
+            "depth_start_mm": 200,
+            "depth_end_mm": 400,
+            "length_mm": 200,
+            "box_no": "BX-01",
+            "segment_no": "SEG-ZK01-01",
+            "scale_start_mm": 200,
+            "scale_end_mm": 400,
+            "sample_ids": [],
+            "sample_codes": []
+        },
+        {
+            "depth_start_mm": 450,
+            "depth_end_mm": 600,
+            "length_mm": 150,
+            "box_no": "BX-01",
+            "segment_no": "SEG-ZK01-01",
+            "scale_start_mm": 450,
+            "scale_end_mm": 600,
+            "sample_ids": [],
+            "sample_codes": []
+        },
+        {
+            "depth_start_mm": 750,
+            "depth_end_mm": 800,
+            "length_mm": 50,
+            "box_no": "BX-02",
+            "segment_no": "SEG-ZK01-02",
+            "scale_start_mm": 0,
+            "scale_end_mm": 50,
+            "sample_ids": [],
+            "sample_codes": []
+        },
+        {
+            "depth_start_mm": 900,
+            "depth_end_mm": 1250,
+            "length_mm": 350,
+            "box_no": "BX-02",
+            "segment_no": "SEG-ZK01-02",
+            "scale_start_mm": 150,
+            "scale_end_mm": 500,
+            "sample_ids": [],
+            "sample_codes": []
+        },
+        {
+            "depth_start_mm": 1300,
+            "depth_end_mm": 1700,
+            "length_mm": 400,
+            "box_no": "BX-03",
+            "segment_no": "SEG-ZK01-03",
+            "scale_start_mm": 0,
+            "scale_end_mm": 400,
+            "sample_ids": [],
+            "sample_codes": []
+        }
+    ],
+    "summary": {
+        "query_length_mm": 1700,
+        "missing_length_mm": 200,
+        "taken_length_mm": 250,
+        "available_length_mm": 1250,
+        "segment_count": 3,
+        "sample_count_in_hole": 3,
+        "partition_complete": true
+    }
+}
+
+############################################################################
+# 4. 登记一根新芯段，填满原缺芯 [600,750)（箱 BX-04 / SEG-ZK01-04 / 实长 150）
+############################################################################
+
+>>> POST /api/v1/segments   [预期 201]
+--- 请求体 ---
+{
+    "hole_code": "ZK-01",
+    "box_no": "BX-04",
+    "segment_no": "SEG-ZK01-04",
+    "length_mm": 150,
+    "depth_start_mm": 600
+}
+--- HTTP 201 响应 ---
+{
+    "segment_no": "SEG-ZK01-04",
+    "hole_code": "ZK-01",
+    "box_no": "BX-04",
+    "length_mm": 150,
+    "depth_start_mm": 600,
+    "depth_end_mm": 750,
+    "created_at": "2026-12-03 11:20:04"
+}
+
+############################################################################
+# 5. 登记与已有芯段重叠的芯段 [500,600) -> 409 整笔退回
+############################################################################
+
+>>> POST /api/v1/segments   [预期 409 SEGMENT_OVERLAP]
+--- 请求体 ---
+{
+    "hole_code": "ZK-01",
+    "box_no": "BX-99",
+    "segment_no": "SEG-DEMO-BAD",
+    "length_mm": 100,
+    "depth_start_mm": 500
+}
+--- HTTP 409 响应 ---
+{
+    "error": {
+        "code": "SEGMENT_OVERLAP",
+        "message": "\u65b0\u82af\u6bb5\u6309\u5b54\u6df1\u4e0e\u5df2\u767b\u8bb0\u82af\u6bb5\u91cd\u53e0\uff0c\u6574\u7b14\u767b\u8bb0\u5df2\u9000\u56de\uff0c\u672a\u5199\u5165\u4efb\u4f55\u6570\u636e",
+        "details": {
+            "conflicts": [
+                {
+                    "reason": "depth_interval_overlap",
+                    "candidate": {
+                        "hole_code": "ZK-01",
+                        "segment_no": "SEG-DEMO-BAD",
+                        "box_no": "BX-99",
+                        "depth_start_mm": 500,
+                        "depth_end_mm": 600,
+                        "length_mm": 100
+                    },
+                    "conflict_with": {
+                        "segment_no": "SEG-ZK01-01",
+                        "box_no": "BX-01",
+                        "depth_start_mm": 0,
+                        "depth_end_mm": 600,
+                        "length_mm": 600
+                    },
+                    "overlap_interval": [
+                        500,
+                        600
+                    ]
+                }
+            ]
+        }
+    }
+}
+
+############################################################################
+# 6. 按定位结果补取切样：SEG-ZK01-03（BX-03）段内刻度 [100,200) -> 孔深 [1400,1500)
+############################################################################
+
+>>> POST /api/v1/samples   [预期 201]
+--- 请求体 ---
+{
+    "segment_no": "SEG-ZK01-03",
+    "scale_start_mm": 100,
+    "scale_end_mm": 200,
+    "sample_code": "SMP-DEMO-NEW-1",
+    "operator": "\u6f14\u793a\u5207\u6837\u5458"
+}
+--- HTTP 201 响应 ---
+{
+    "id": 4,
+    "sample_code": "SMP-DEMO-NEW-1",
+    "segment_no": "SEG-ZK01-03",
+    "box_no": "BX-03",
+    "hole_code": "ZK-01",
+    "scale_start_mm": 100,
+    "scale_end_mm": 200,
+    "scale_length_mm": 100,
+    "segment_length_mm": 400,
+    "depth_start_mm": 1400,
+    "depth_end_mm": 1500,
+    "operator": "\u6f14\u793a\u5207\u6837\u5458",
+    "note": null,
+    "created_at": "2026-12-03 11:20:04"
+}
+
+############################################################################
+# 7. 对已取刻度 [150,250) 再登记 -> 碰到已取部分，409 整笔退回
+############################################################################
+
+>>> POST /api/v1/samples   [预期 409 SAMPLE_OVERLAP]
+--- 请求体 ---
+{
+    "segment_no": "SEG-ZK01-03",
+    "scale_start_mm": 150,
+    "scale_end_mm": 250,
+    "sample_code": "SMP-DEMO-CONFLICT"
+}
+--- HTTP 409 响应 ---
+{
+    "error": {
+        "code": "SAMPLE_OVERLAP",
+        "message": "\u5207\u6837\u523b\u5ea6\u78b0\u5230\u5df2\u53d6\u90e8\u5206\uff08\u6216\u672c\u7b14\u5185\u533a\u95f4\u91cd\u53e0\uff09\uff0c\u6574\u7b14\u767b\u8bb0\u5df2\u9000\u56de",
+        "details": {
+            "conflicts": [
+                {
+                    "reason": "overlaps_existing_taken",
+                    "index": 0,
+                    "requested": {
+                        "segment_no": "SEG-ZK01-03",
+                        "sample_code": "SMP-DEMO-CONFLICT",
+                        "scale_start_mm": 150,
+                        "scale_end_mm": 250,
+                        "scale_length_mm": 100
+                    },
+                    "conflict_with": {
+                        "sample_id": 4,
+                        "sample_code": "SMP-DEMO-NEW-1",
+                        "segment_no": "SEG-ZK01-03",
+                        "scale_start_mm": 100,
+                        "scale_end_mm": 200
+                    },
+                    "overlap_scale_interval": [
+                        150,
+                        200
+                    ]
+                }
+            ]
+        }
+    }
+}
+
+############################################################################
+# 8. 成批登记中一笔内部互相重叠 -> 整批退回，两条都不落库
+############################################################################
+
+>>> POST /api/v1/samples/batch   [预期 409 SAMPLE_OVERLAP]
+--- 请求体 ---
+{
+    "items": [
+        {
+            "segment_no": "SEG-ZK01-03",
+            "scale_start_mm": 0,
+            "scale_end_mm": 100,
+            "sample_code": "SMP-DEMO-B1"
+        },
+        {
+            "segment_no": "SEG-ZK01-03",
+            "scale_start_mm": 50,
+            "scale_end_mm": 150,
+            "sample_code": "SMP-DEMO-B2"
+        }
+    ]
+}
+--- HTTP 409 响应 ---
+{
+    "error": {
+        "code": "SAMPLE_OVERLAP",
+        "message": "\u5207\u6837\u523b\u5ea6\u78b0\u5230\u5df2\u53d6\u90e8\u5206\uff08\u6216\u672c\u7b14\u5185\u533a\u95f4\u91cd\u53e0\uff09\uff0c\u6574\u7b14\u767b\u8bb0\u5df2\u9000\u56de",
+        "details": {
+            "conflicts": [
+                {
+                    "reason": "overlaps_existing_taken",
+                    "index": 1,
+                    "requested": {
+                        "segment_no": "SEG-ZK01-03",
+                        "sample_code": "SMP-DEMO-B2",
+                        "scale_start_mm": 50,
+                        "scale_end_mm": 150,
+                        "scale_length_mm": 100
+                    },
+                    "conflict_with": {
+                        "sample_id": 4,
+                        "sample_code": "SMP-DEMO-NEW-1",
+                        "segment_no": "SEG-ZK01-03",
+                        "scale_start_mm": 100,
+                        "scale_end_mm": 200
+                    },
+                    "overlap_scale_interval": [
+                        100,
+                        150
+                    ]
+                },
+                {
+                    "reason": "overlaps_within_batch",
+                    "index_a": 0,
+                    "index_b": 1,
+                    "segment_no": "SEG-ZK01-03",
+                    "interval_a": {
+                        "segment_no": "SEG-ZK01-03",
+                        "sample_code": "SMP-DEMO-B1",
+                        "scale_start_mm": 0,
+                        "scale_end_mm": 100,
+                        "scale_length_mm": 100
+                    },
+                    "interval_b": {
+                        "segment_no": "SEG-ZK01-03",
+                        "sample_code": "SMP-DEMO-B2",
+                        "scale_start_mm": 50,
+                        "scale_end_mm": 150,
+                        "scale_length_mm": 100
+                    },
+                    "overlap_scale_interval": [
+                        50,
+                        100
+                    ]
+                }
+            ]
+        }
+    }
+}
+
+>>> GET /api/v1/samples?segment_no=SEG-ZK01-03
+--- HTTP 200 响应 ---
+[
+    {
+        "id": 4,
+        "sample_code": "SMP-DEMO-NEW-1",
+        "segment_no": "SEG-ZK01-03",
+        "box_no": "BX-03",
+        "hole_code": "ZK-01",
+        "scale_start_mm": 100,
+        "scale_end_mm": 200,
+        "scale_length_mm": 100,
+        "segment_length_mm": 400,
+        "depth_start_mm": 1400,
+        "depth_end_mm": 1500,
+        "operator": "\u6f14\u793a\u5207\u6837\u5458",
+        "note": null,
+        "created_at": "2026-12-03 11:20:04"
+    }
+]
+
+############################################################################
+# 9. 【核对校深】试算 SEG-ZK01-02 起点 750 -> 760（+10mm），不落库
+############################################################################
+
+>>> POST /api/v1/holes/ZK-01/depth-corrections/preview   [预期 200 valid=true]
+--- 请求体 ---
+{
+    "corrections": [
+        {
+            "segment_no": "SEG-ZK01-02",
+            "depth_start_mm": 760
+        }
+    ],
+    "reason": "\u5b54\u53e3\u6807\u9ad8\u590d\u6838\uff0c\u5b54\u6df1\u6574\u4f53 +10mm",
+    "operator": "\u6f14\u793a\u6821\u6df1\u5458"
+}
+--- HTTP 200 响应 ---
+{
+    "hole_code": "ZK-01",
+    "valid": true,
+    "changes": [
+        {
+            "segment_no": "SEG-ZK01-02",
+            "box_no": "BX-02",
+            "old_depth_start_mm": 750,
+            "new_depth_start_mm": 760,
+            "delta_mm": 10,
+            "old_depth_end_mm": 1250,
+            "new_depth_end_mm": 1260
+        }
+    ],
+    "conflicts": [],
+    "resulting_segments": [
+        {
+            "segment_no": "SEG-ZK01-01",
+            "box_no": "BX-01",
+            "depth_start_mm": 0,
+            "depth_end_mm": 600,
+            "length_mm": 600,
+            "changed": false
+        },
+        {
+            "segment_no": "SEG-ZK01-04",
+            "box_no": "BX-04",
+            "depth_start_mm": 600,
+            "depth_end_mm": 750,
+            "length_mm": 150,
+            "changed": false
+        },
+        {
+            "segment_no": "SEG-ZK01-02",
+            "box_no": "BX-02",
+            "depth_start_mm": 760,
+            "depth_end_mm": 1260,
+            "length_mm": 500,
+            "changed": true
+        },
+        {
+            "segment_no": "SEG-ZK01-03",
+            "box_no": "BX-03",
+            "depth_start_mm": 1300,
+            "depth_end_mm": 1700,
+            "length_mm": 400,
+            "changed": false
+        }
+    ]
+}
+
+############################################################################
+# 10. 核对校深期间照常登记切样：SEG-ZK01-03 刻度 [250,300) 仍可登记
+############################################################################
+
+>>> POST /api/v1/samples   [预期 201]
+--- 请求体 ---
+{
+    "segment_no": "SEG-ZK01-03",
+    "scale_start_mm": 250,
+    "scale_end_mm": 300,
+    "sample_code": "SMP-DEMO-DURING-CHECK",
+    "operator": "\u6f14\u793a\u5207\u6837\u5458"
+}
+--- HTTP 201 响应 ---
+{
+    "id": 5,
+    "sample_code": "SMP-DEMO-DURING-CHECK",
+    "segment_no": "SEG-ZK01-03",
+    "box_no": "BX-03",
+    "hole_code": "ZK-01",
+    "scale_start_mm": 250,
+    "scale_end_mm": 300,
+    "scale_length_mm": 50,
+    "segment_length_mm": 400,
+    "depth_start_mm": 1550,
+    "depth_end_mm": 1600,
+    "operator": "\u6f14\u793a\u5207\u6837\u5458",
+    "note": null,
+    "created_at": "2026-12-03 11:20:05"
+}
+
+############################################################################
+# 11. 试算非法校深：SEG-ZK01-02 -> 1200 与 SEG-ZK01-03 [1300,1700) 重叠
+############################################################################
+
+>>> POST /api/v1/holes/ZK-01/depth-corrections/preview   [预期 200 valid=false]
+--- 请求体 ---
+{
+    "corrections": [
+        {
+            "segment_no": "SEG-ZK01-02",
+            "depth_start_mm": 1200
+        }
+    ]
+}
+--- HTTP 200 响应 ---
+{
+    "hole_code": "ZK-01",
+    "valid": false,
+    "changes": [
+        {
+            "segment_no": "SEG-ZK01-02",
+            "box_no": "BX-02",
+            "old_depth_start_mm": 750,
+            "new_depth_start_mm": 1200,
+            "delta_mm": 450,
+            "old_depth_end_mm": 1250,
+            "new_depth_end_mm": 1700
+        }
+    ],
+    "conflicts": [
+        {
+            "reason": "depth_interval_overlap_after_correction",
+            "segment_a": {
+                "segment_no": "SEG-ZK01-02",
+                "box_no": "BX-02",
+                "depth_start_mm": 1200,
+                "depth_end_mm": 1700,
+                "length_mm": 500
+            },
+            "segment_b": {
+                "segment_no": "SEG-ZK01-03",
+                "box_no": "BX-03",
+                "depth_start_mm": 1300,
+                "depth_end_mm": 1700,
+                "length_mm": 400
+            },
+            "overlap_interval": [
+                1300,
+                1700
+            ]
+        }
+    ],
+    "resulting_segments": [
+        {
+            "segment_no": "SEG-ZK01-01",
+            "box_no": "BX-01",
+            "depth_start_mm": 0,
+            "depth_end_mm": 600,
+            "length_mm": 600,
+            "changed": false
+        },
+        {
+            "segment_no": "SEG-ZK01-04",
+            "box_no": "BX-04",
+            "depth_start_mm": 600,
+            "depth_end_mm": 750,
+            "length_mm": 150,
+            "changed": false
+        },
+        {
+            "segment_no": "SEG-ZK01-02",
+            "box_no": "BX-02",
+            "depth_start_mm": 1200,
+            "depth_end_mm": 1700,
+            "length_mm": 500,
+            "changed": true
+        },
+        {
+            "segment_no": "SEG-ZK01-03",
+            "box_no": "BX-03",
+            "depth_start_mm": 1300,
+            "depth_end_mm": 1700,
+            "length_mm": 400,
+            "changed": false
+        }
+    ]
+}
+
+############################################################################
+# 12. 生效非法批次 -> 409 CORRECTION_OVERLAP，整批退回、起点不变
+############################################################################
+
+>>> POST /api/v1/holes/ZK-01/depth-corrections   [预期 409 CORRECTION_OVERLAP]
+--- 请求体 ---
+{
+    "corrections": [
+        {
+            "segment_no": "SEG-ZK01-02",
+            "depth_start_mm": 1200
+        }
+    ],
+    "reason": "\u6545\u610f\u5236\u9020\u91cd\u53e0\u7684\u6f14\u793a\u6279\u6b21"
+}
+--- HTTP 409 响应 ---
+{
+    "error": {
+        "code": "CORRECTION_OVERLAP",
+        "message": "\u6821\u6df1\u6279\u6b21\u4f1a\u5bfc\u81f4\u82af\u6bb5\u5b54\u6df1\u91cd\u53e0\uff0c\u6574\u6279\u9000\u56de\uff0c\u6240\u6709\u5b54\u6df1\u8d77\u70b9\u4fdd\u6301\u4e0d\u53d8",
+        "details": {
+            "conflicts": [
+                {
+                    "reason": "depth_interval_overlap_after_correction",
+                    "segment_a": {
+                        "segment_no": "SEG-ZK01-02",
+                        "box_no": "BX-02",
+                        "depth_start_mm": 1200,
+                        "depth_end_mm": 1700,
+                        "length_mm": 500
+                    },
+                    "segment_b": {
+                        "segment_no": "SEG-ZK01-03",
+                        "box_no": "BX-03",
+                        "depth_start_mm": 1300,
+                        "depth_end_mm": 1700,
+                        "length_mm": 400
+                    },
+                    "overlap_interval": [
+                        1300,
+                        1700
+                    ]
+                }
+            ],
+            "changes": [
+                {
+                    "segment_no": "SEG-ZK01-02",
+                    "box_no": "BX-02",
+                    "old_depth_start_mm": 750,
+                    "new_depth_start_mm": 1200,
+                    "delta_mm": 450,
+                    "old_depth_end_mm": 1250,
+                    "new_depth_end_mm": 1700
+                }
+            ]
+        }
+    }
+}
+
+############################################################################
+# 13. 生效合法校深批次（SEG-ZK01-02 -> 760）
+############################################################################
+
+>>> POST /api/v1/holes/ZK-01/depth-corrections   [预期 201 revision_after=1]
+--- 请求体 ---
+{
+    "corrections": [
+        {
+            "segment_no": "SEG-ZK01-02",
+            "depth_start_mm": 760
+        }
+    ],
+    "reason": "\u5b54\u53e3\u6807\u9ad8\u590d\u6838\uff0c\u5b54\u6df1\u6574\u4f53 +10mm",
+    "operator": "\u6f14\u793a\u6821\u6df1\u5458"
+}
+--- HTTP 201 响应 ---
+{
+    "id": 1,
+    "hole_code": "ZK-01",
+    "reason": "\u5b54\u53e3\u6807\u9ad8\u590d\u6838\uff0c\u5b54\u6df1\u6574\u4f53 +10mm",
+    "operator": "\u6f14\u793a\u6821\u6df1\u5458",
+    "status": "applied",
+    "revision_after": 1,
+    "created_at": "2026-12-03 11:20:05",
+    "items": [
+        {
+            "id": 1,
+            "correction_id": 1,
+            "segment_no": "SEG-ZK01-02",
+            "old_depth_start_mm": 750,
+            "new_depth_start_mm": 760,
+            "delta_mm": 10
+        }
+    ]
+}
+
+############################################################################
+# 14. 校深生效后重新查询 [0,1700)：已取位置随芯段换算到新孔深
+############################################################################
+
+>>> GET /api/v1/holes/ZK-01/location?start_mm=0&end_mm=1700
+--- HTTP 200 响应 ---
+{
+    "hole_code": "ZK-01",
+    "query_start_mm": 0,
+    "query_end_mm": 1700,
+    "generated_at": "2026-12-03T11:20:05.415644Z",
+    "depth_revision": 1,
+    "missing": [
+        {
+            "depth_start_mm": 750,
+            "depth_end_mm": 760,
+            "length_mm": 10
+        },
+        {
+            "depth_start_mm": 1260,
+            "depth_end_mm": 1300,
+            "length_mm": 40
+        }
+    ],
+    "taken": [
+        {
+            "depth_start_mm": 100,
+            "depth_end_mm": 200,
+            "length_mm": 100,
+            "box_no": "BX-01",
+            "segment_no": "SEG-ZK01-01",
+            "scale_start_mm": 100,
+            "scale_end_mm": 200,
+            "sample_ids": [
+                1
+            ],
+            "sample_codes": [
+                "SMP-ZK01-001"
+            ]
+        },
+        {
+            "depth_start_mm": 400,
+            "depth_end_mm": 450,
+            "length_mm": 50,
+            "box_no": "BX-01",
+            "segment_no": "SEG-ZK01-01",
+            "scale_start_mm": 400,
+            "scale_end_mm": 450,
+            "sample_ids": [
+                2
+            ],
+            "sample_codes": [
+                "SMP-ZK01-002"
+            ]
+        },
+        {
+            "depth_start_mm": 810,
+            "depth_end_mm": 910,
+            "length_mm": 100,
+            "box_no": "BX-02",
+            "segment_no": "SEG-ZK01-02",
+            "scale_start_mm": 50,
+            "scale_end_mm": 150,
+            "sample_ids": [
+                3
+            ],
+            "sample_codes": [
+                "SMP-ZK01-003"
+            ]
+        },
+        {
+            "depth_start_mm": 1400,
+            "depth_end_mm": 1500,
+            "length_mm": 100,
+            "box_no": "BX-03",
+            "segment_no": "SEG-ZK01-03",
+            "scale_start_mm": 100,
+            "scale_end_mm": 200,
+            "sample_ids": [
+                4
+            ],
+            "sample_codes": [
+                "SMP-DEMO-NEW-1"
+            ]
+        },
+        {
+            "depth_start_mm": 1550,
+            "depth_end_mm": 1600,
+            "length_mm": 50,
+            "box_no": "BX-03",
+            "segment_no": "SEG-ZK01-03",
+            "scale_start_mm": 250,
+            "scale_end_mm": 300,
+            "sample_ids": [
+                5
+            ],
+            "sample_codes": [
+                "SMP-DEMO-DURING-CHECK"
+            ]
+        }
+    ],
+    "available": [
+        {
+            "depth_start_mm": 0,
+            "depth_end_mm": 100,
+            "length_mm": 100,
+            "box_no": "BX-01",
+            "segment_no": "SEG-ZK01-01",
+            "scale_start_mm": 0,
+            "scale_end_mm": 100,
+            "sample_ids": [],
+            "sample_codes": []
+        },
+        {
+            "depth_start_mm": 200,
+            "depth_end_mm": 400,
+            "length_mm": 200,
+            "box_no": "BX-01",
+            "segment_no": "SEG-ZK01-01",
+            "scale_start_mm": 200,
+            "scale_end_mm": 400,
+            "sample_ids": [],
+            "sample_codes": []
+        },
+        {
+            "depth_start_mm": 450,
+            "depth_end_mm": 600,
+            "length_mm": 150,
+            "box_no": "BX-01",
+            "segment_no": "SEG-ZK01-01",
+            "scale_start_mm": 450,
+            "scale_end_mm": 600,
+            "sample_ids": [],
+            "sample_codes": []
+        },
+        {
+            "depth_start_mm": 600,
+            "depth_end_mm": 750,
+            "length_mm": 150,
+            "box_no": "BX-04",
+            "segment_no": "SEG-ZK01-04",
+            "scale_start_mm": 0,
+            "scale_end_mm": 150,
+            "sample_ids": [],
+            "sample_codes": []
+        },
+        {
+            "depth_start_mm": 760,
+            "depth_end_mm": 810,
+            "length_mm": 50,
+            "box_no": "BX-02",
+            "segment_no": "SEG-ZK01-02",
+            "scale_start_mm": 0,
+            "scale_end_mm": 50,
+            "sample_ids": [],
+            "sample_codes": []
+        },
+        {
+            "depth_start_mm": 910,
+            "depth_end_mm": 1260,
+            "length_mm": 350,
+            "box_no": "BX-02",
+            "segment_no": "SEG-ZK01-02",
+            "scale_start_mm": 150,
+            "scale_end_mm": 500,
+            "sample_ids": [],
+            "sample_codes": []
+        },
+        {
+            "depth_start_mm": 1300,
+            "depth_end_mm": 1400,
+            "length_mm": 100,
+            "box_no": "BX-03",
+            "segment_no": "SEG-ZK01-03",
+            "scale_start_mm": 0,
+            "scale_end_mm": 100,
+            "sample_ids": [],
+            "sample_codes": []
+        },
+        {
+            "depth_start_mm": 1500,
+            "depth_end_mm": 1550,
+            "length_mm": 50,
+            "box_no": "BX-03",
+            "segment_no": "SEG-ZK01-03",
+            "scale_start_mm": 200,
+            "scale_end_mm": 250,
+            "sample_ids": [],
+            "sample_codes": []
+        },
+        {
+            "depth_start_mm": 1600,
+            "depth_end_mm": 1700,
+            "length_mm": 100,
+            "box_no": "BX-03",
+            "segment_no": "SEG-ZK01-03",
+            "scale_start_mm": 300,
+            "scale_end_mm": 400,
+            "sample_ids": [],
+            "sample_codes": []
+        }
+    ],
+    "summary": {
+        "query_length_mm": 1700,
+        "missing_length_mm": 50,
+        "taken_length_mm": 400,
+        "available_length_mm": 1250,
+        "segment_count": 4,
+        "sample_count_in_hole": 5,
+        "partition_complete": true
+    }
+}
+
+############################################################################
+# 15. 校深批次审计历史 + 箱子视图（BX-02 中 SEG-ZK01-02 已是新起点 760）
+############################################################################
+
+>>> GET /api/v1/holes/ZK-01/depth-corrections
+--- HTTP 200 响应 ---
+[
+    {
+        "id": 1,
+        "hole_code": "ZK-01",
+        "reason": "\u5b54\u53e3\u6807\u9ad8\u590d\u6838\uff0c\u5b54\u6df1\u6574\u4f53 +10mm",
+        "operator": "\u6f14\u793a\u6821\u6df1\u5458",
+        "status": "applied",
+        "revision_after": 1,
+        "created_at": "2026-12-03 11:20:05",
+        "items": [
+            {
+                "id": 1,
+                "correction_id": 1,
+                "segment_no": "SEG-ZK01-02",
+                "old_depth_start_mm": 750,
+                "new_depth_start_mm": 760,
+                "delta_mm": 10
+            }
+        ]
+    }
+]
+
+>>> GET /api/v1/boxes/BX-02/segments
+--- HTTP 200 响应 ---
+[
+    {
+        "segment_no": "SEG-ZK01-02",
+        "hole_code": "ZK-01",
+        "box_no": "BX-02",
+        "length_mm": 500,
+        "depth_start_mm": 760,
+        "created_at": "2026-12-03 11:20:00",
+        "depth_end_mm": 1260
+    }
+]
+
+############################################################################
+# 演示流程完成。浏览器打开 http://127.0.0.1:8000/docs 可继续交互体验。
+############################################################################

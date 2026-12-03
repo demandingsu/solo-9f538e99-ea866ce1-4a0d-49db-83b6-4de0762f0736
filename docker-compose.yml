@@ -1,0 +1,30 @@
+services:
+  core-sampling-location:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: core-sampling-location:1.0.0
+    container_name: core-sampling-location
+    ports:
+      - "8000:8000"
+    environment:
+      # SQLite 数据库文件位于持久化卷；可用 CORE_DB_PATH 改路径
+      CORE_DB_PATH: /data/core.db
+      TZ: Asia/Shanghai
+    volumes:
+      - core-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      start_period: 8s
+      retries: 6
+
+volumes:
+  core-data:
+    name: core-sampling-core-data

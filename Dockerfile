@@ -1,0 +1,29 @@
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    CORE_DB_PATH=/data/core.db
+
+WORKDIR /app
+
+# 先装依赖，利用层缓存
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# 再拷应用代码
+COPY app ./app
+
+# 数据目录与非 root 运行
+RUN mkdir -p /data && \
+    useradd --create-home --uid 1000 appuser && \
+    chown -R appuser:appuser /data /app
+USER appuser
+
+VOLUME ["/data"]
+EXPOSE 8000
+
+HEALTHCHECK --interval=10s --timeout=5s --start-period=8s --retries=6 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)" || exit 1
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

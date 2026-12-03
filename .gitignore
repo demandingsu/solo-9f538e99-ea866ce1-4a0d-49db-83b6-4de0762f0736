@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# SQLite 数据与 WAL 临时文件
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# 本地自测产物
+/tmp/
